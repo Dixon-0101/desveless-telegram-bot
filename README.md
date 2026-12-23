@@ -1,6 +1,6 @@
 # Desveless — Bot de Telegram para transcripción y resumen de audio
 
-**Español** · [English](README.en.md) · [Português](README.pt.md)
+**Español** · [English](README.en.md)
 
 Bot de Telegram que recibe notas de voz, audios, videos y enlaces, transcribe su contenido, identifica a los hablantes y genera resúmenes con IA. Está pensado para reuniones, apuntes de voz y contenido largo compartido por Telegram.
 

@@ -1,6 +1,6 @@
 # Desveless — Telegram bot for audio transcription and summaries
 
-[Español](README.md) · **English** · [Português](README.pt.md)
+[Español](README.md) · **English**
 
 A Telegram bot that receives voice notes, audio, video and links, transcribes their content, identifies speakers and generates AI summaries. It is meant for meetings, voice notes and long content shared over Telegram.
 
