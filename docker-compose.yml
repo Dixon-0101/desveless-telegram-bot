@@ -1,0 +1,28 @@
+name: desveless
+
+services:
+  mongo:
+    image: mongo:7
+    container_name: desveless-mongo
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+
+  bot:
+    image: desveless-bot:latest
+    container_name: desveless-bot
+    restart: unless-stopped
+    build: ./bot
+    env_file:
+      - .env
+    depends_on:
+      - mongo
+    volumes:
+      - ./logs:/app/logs
+      - ./bot:/app
+
+volumes:
+  mongo_data:

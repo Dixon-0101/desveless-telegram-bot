@@ -1,0 +1,106 @@
+# Desveless — Bot de Telegram para transcripción y resumen de audio
+
+**Español** · [English](README.en.md) · [Português](README.pt.md)
+
+Bot de Telegram que recibe notas de voz, audios, videos y enlaces, transcribe su contenido, identifica a los hablantes y genera resúmenes con IA. Está pensado para reuniones, apuntes de voz y contenido largo compartido por Telegram.
+
+## Características
+
+- **Audio, voz, video y URLs:** acepta notas de voz, archivos de audio/video y enlaces de Telegram.
+- **Descargas sin límite de 20 MB:** usa Pyrogram (MTProto) para descargar archivos grandes que la Bot API no permite bajar.
+- **Transcripción:** Groq Whisper (`whisper-large-v3-turbo` o `whisper-large-v3`) o AssemblyAI, configurable en caliente.
+- **Diarización de hablantes:** agrupación por características de voz (librosa + scikit-learn/KMeans) o diarización nativa de AssemblyAI.
+- **Resúmenes con IA:** Groq (`llama-3.3-70b-versatile`) con procesamiento por fragmentos para transcripciones largas.
+- **Audios largos:** divide el audio en fragmentos y maneja tiempos de espera entre partes.
+- **Concurrencia controlada:** límite configurable de transcripciones simultáneas con cola de espera.
+- **Control de acceso:** administrador y usuarios autorizados explícitamente, gestionados con botones en Telegram.
+- **Persistencia:** MongoDB guarda usuarios, transcripciones y configuración.
+- **Configuración en vivo:** `/settings` permite cambiar backend, modelo, diarización y concurrencia sin reiniciar.
+
+## Tecnologías
+
+- Python 3.12
+- `python-telegram-bot` y **Pyrogram** (MTProto)
+- **Groq** y **AssemblyAI** para transcripción/resumen
+- `librosa`, `scikit-learn`, `soundfile` para diarización y audio
+- **MongoDB 7**
+- **Docker** + Docker Compose
+
+## Estructura del proyecto
+
+```
+bot/
+  main.py          Punto de entrada y handlers de Telegram
+  config.py        Variables de entorno
+  db/              MongoDB: usuarios, transcripciones y configuración
+  handlers/        Comandos, administración, audio, ajustes y resúmenes
+  services/        Descarga MTProto, transcripción, chunking, diarización y resumen/concurrencia
+  handlers/summary_prompt.md
+docker-compose.yml Stack con MongoDB + bot
+start.sh / stop.sh / restart-bot.sh
+```
+
+## Inicio rápido
+
+Requisitos: Docker + Docker Compose, token de bot de Telegram y credenciales de los proveedores que vayas a usar.
+
+```bash
+cp .env.example .env
+# Edita .env con tus tokens y claves
+./start.sh
+```
+
+O directamente:
+
+```bash
+docker compose --env-file .env up --build -d
+docker compose logs -f bot
+```
+
+Luego abre el bot en Telegram, envía `/start` y agrega tu ID de Telegram como `ADMIN_USER_ID`.
+
+### Variables mínimas
+
+```env
+TELEGRAM_TOKEN=...
+TELEGRAM_API_ID=...
+TELEGRAM_API_HASH=...
+GROQ_API_KEY=...
+ASSEMBLYAI_API_KEY=...
+MONGO_ROOT_USER=admin
+MONGO_ROOT_PASSWORD=...
+MONGO_URI=mongodb://admin:...@mongo:27017/?authSource=admin
+ADMIN_USER_ID=123456789
+```
+
+`GROQ_API_KEY` es necesaria para el backend Groq (por defecto); `ASSEMBLYAI_API_KEY` para usar AssemblyAI como transcripción o para su diarización nativa.
+
+### Comandos
+
+- `/start` — iniciar y registrar al usuario (el admin aprueba o autoriza)
+- `/help` — ayuda
+- `/my_transcriptions` — últimas transcripciones del usuario
+- `/settings` — (admin) backend de transcripción, modelo Whisper, diarización y transcripciones simultáneas
+- `/list_users`, `/add_user <id>`, `/remove_user <id>` — (admin) gestión de usuarios
+
+Envía una nota de voz, un audio, un video o un enlace para iniciar una transcripción. El bot pregunta cuántos hablantes hay si la diarización está activada.
+
+## Docker
+
+Los contenedores se levantan con:
+
+```bash
+docker compose --env-file .env up -d --build
+```
+
+El bot usa MongoDB en la red interna de Compose; **no expone puertos de MongoDB al exterior**. Los datos quedan en el volumen `mongo_data`. Los logs se guardan en `./logs`.
+
+## Seguridad
+
+- Nunca subas `.env` ni `logs/` al repositorio.
+- Usa contraseñas robustas para MongoDB y no publiques el puerto 27017.
+- Mantén `ADMIN_USER_ID` restringido: solo el admin y los usuarios autorizados pueden usar el bot.
+
+## Licencia
+
+MIT — ver [LICENSE](LICENSE).
