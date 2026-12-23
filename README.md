@@ -2,11 +2,11 @@
 
 **Español** · [English](README.en.md)
 
-Bot de Telegram que recibe notas de voz, audios, videos y enlaces (de Telegram o TikTok), transcribe su contenido, identifica a los hablantes y genera resúmenes con IA. Está pensado para reuniones, apuntes de voz y contenido largo compartido por Telegram.
+Bot de Telegram que recibe notas de voz, audios, videos y enlaces (de Telegram, TikTok o YouTube), transcribe su contenido, identifica a los hablantes y genera resúmenes con IA. Está pensado para reuniones, apuntes de voz y contenido largo compartido por Telegram.
 
 ## Características
 
-- **Audio, voz, video, URLs y TikTok:** acepta notas de voz, archivos de audio/video, enlaces de Telegram y enlaces de TikTok (el audio se descarga con `yt-dlp`).
+- **Audio, voz, video, URLs, TikTok y YouTube:** acepta notas de voz, archivos de audio/video, enlaces de Telegram y enlaces de TikTok o YouTube (el audio se descarga con `yt-dlp`).
 - **Descargas sin límite de 20 MB:** usa Pyrogram (MTProto) para descargar archivos grandes que la Bot API no permite bajar.
 - **Transcripción:** Groq Whisper (`whisper-large-v3-turbo` o `whisper-large-v3`) o AssemblyAI, configurable en caliente.
 - **Diarización de hablantes:** agrupación por características de voz (librosa + scikit-learn/KMeans) o diarización nativa de AssemblyAI.
@@ -23,7 +23,7 @@ Bot de Telegram que recibe notas de voz, audios, videos y enlaces (de Telegram o
 - `python-telegram-bot` y **Pyrogram** (MTProto)
 - **Groq** y **AssemblyAI** para transcripción/resumen
 - `librosa`, `scikit-learn`, `soundfile` para diarización y audio
-- `yt-dlp` y `ffmpeg` para descargar videos de TikTok y extraer su audio
+- `yt-dlp` y `ffmpeg` para descargar videos de TikTok/YouTube y extraer su audio
 - **MongoDB 7**
 - **Docker** + Docker Compose
 
@@ -35,7 +35,7 @@ bot/
   config.py        Variables de entorno
   db/              MongoDB: usuarios, transcripciones y configuración
   handlers/        Comandos, administración, audio, ajustes y resúmenes
-  services/        Descarga MTProto, TikTok (yt-dlp), extracción de audio de video, transcripción, chunking, diarización y resumen/concurrencia
+  services/        Descarga MTProto, TikTok/YouTube (yt-dlp), extracción de audio de video, transcripción, chunking, diarización y resumen/concurrencia
   handlers/summary_prompt.md
 docker-compose.yml Stack con MongoDB + bot
 start.sh / stop.sh / restart-bot.sh
@@ -84,7 +84,7 @@ ADMIN_USER_ID=123456789
 - `/settings` — (admin) backend de transcripción, modelo Whisper, diarización y transcripciones simultáneas
 - `/list_users`, `/add_user <id>`, `/remove_user <id>` — (admin) gestión de usuarios
 
-Envía una nota de voz, un audio, un video, un enlace de TikTok o una URL directa para iniciar una transcripción. El bot pregunta cuántos hablantes hay si la diarización está activada.
+Envía una nota de voz, un audio, un video, un enlace de TikTok, YouTube o una URL directa para iniciar una transcripción. El bot pregunta cuántos hablantes hay si la diarización está activada.
 
 ## Docker
 

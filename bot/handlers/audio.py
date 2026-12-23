@@ -22,7 +22,12 @@ from db.transcriptions import save_transcription
 from db.config import get_config
 from services.concurrency import TranscriptionSlot, queued
 from services.media import MediaProcessingError, NoAudioStreamError, prepare_audio
-from services.tiktok import TikTokDownloadError, download_audio as download_tiktok_audio, is_tiktok_url
+from services.video_links import (
+    VideoDownloadError,
+    download_audio as download_video_audio,
+    is_supported_video_url,
+    platform_name,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -254,10 +259,11 @@ async def handle_url(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     url = match.group(0)
     cfg = await get_config()
     backend = cfg.get("transcriber_backend", "groq")
-    tiktok = is_tiktok_url(url)
+    video_link = is_supported_video_url(url)
+    platform = platform_name(url)
 
-    # Validar URL antes de hacer nada (TikTok se resuelve con yt-dlp)
-    if not tiktok:
+    # Validar URL antes de hacer nada (TikTok/YouTube se resuelven con yt-dlp)
+    if not video_link:
         error_msg = await _validate_url(url)
         if error_msg:
             await message.reply_text(error_msg, do_quote=True)
@@ -272,20 +278,22 @@ async def handle_url(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
 
     # Google Drive no permite descargas directas desde servidores externos (AssemblyAI incluido)
     # → siempre descargamos nosotros para Drive; para otras URLs AssemblyAI lo descarga solo.
-    # TikTok siempre se descarga localmente con yt-dlp.
-    needs_local_download = tiktok or backend == "groq" or _GDRIVE_RE.search(url) is not None
+    # TikTok y YouTube siempre se descargan localmente con yt-dlp.
+    needs_local_download = video_link or backend == "groq" or _GDRIVE_RE.search(url) is not None
 
     if needs_local_download:
-        if tiktok:
-            await message.reply_text("⬇️ Descargando audio del video de TikTok...", do_quote=True)
+        if video_link:
+            await message.reply_text(
+                f"⬇️ Descargando audio del video de {platform}...", do_quote=True
+            )
             try:
                 audio_path = await asyncio.get_running_loop().run_in_executor(
-                    None, download_tiktok_audio, url
+                    None, download_video_audio, url
                 )
-            except TikTokDownloadError as e:
-                logger.error("Error descargando TikTok: %s", e)
+            except VideoDownloadError as e:
+                logger.error("Error descargando %s: %s", platform, e)
                 await message.reply_text(
-                    "❌ No se pudo descargar el video de TikTok. Verifica que el enlace sea público y siga disponible.",
+                    f"❌ No se pudo descargar el video de {platform}. Verifica que el enlace sea público y siga disponible.",
                     do_quote=True,
                 )
                 return ConversationHandler.END

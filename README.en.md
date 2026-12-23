@@ -2,11 +2,11 @@
 
 [Español](README.md) · **English**
 
-A Telegram bot that receives voice notes, audio, video and links (from Telegram or TikTok), transcribes their content, identifies speakers and generates AI summaries. It is meant for meetings, voice notes and long content shared over Telegram.
+A Telegram bot that receives voice notes, audio, video and links (from Telegram, TikTok or YouTube), transcribes their content, identifies speakers and generates AI summaries. It is meant for meetings, voice notes and long content shared over Telegram.
 
 ## Features
 
-- **Audio, voice, video, URLs and TikTok:** accepts voice notes, audio/video files, Telegram links and TikTok links (audio is downloaded with `yt-dlp`).
+- **Audio, voice, video, URLs, TikTok and YouTube:** accepts voice notes, audio/video files, Telegram links and TikTok or YouTube links (audio is downloaded with `yt-dlp`).
 - **Downloads beyond 20 MB:** uses Pyrogram (MTProto) to download large files that the Bot API cannot fetch.
 - **Transcription:** Groq Whisper (`whisper-large-v3-turbo` or `whisper-large-v3`) or AssemblyAI, switchable at runtime.
 - **Speaker diarization:** voice-feature clustering (librosa + scikit-learn/KMeans) or AssemblyAI native diarization.
@@ -23,7 +23,7 @@ A Telegram bot that receives voice notes, audio, video and links (from Telegram 
 - `python-telegram-bot` and **Pyrogram** (MTProto)
 - **Groq** and **AssemblyAI** for transcription/summaries
 - `librosa`, `scikit-learn`, `soundfile` for diarization and audio
-- `yt-dlp` and `ffmpeg` to download TikTok videos and extract their audio
+- `yt-dlp` (with a Deno runtime) and `ffmpeg` to download TikTok/YouTube audio and extract it from video
 - **MongoDB 7**
 - **Docker** + Docker Compose
 
@@ -35,7 +35,7 @@ bot/
   config.py        Environment variables
   db/              MongoDB: users, transcriptions and settings
   handlers/        Commands, administration, audio, settings and summaries
-  services/        MTProto download, TikTok (yt-dlp), video audio extraction, transcription, chunking, diarization and summarization/concurrency
+  services/        MTProto download, TikTok/YouTube (yt-dlp), video audio extraction, transcription, chunking, diarization and summarization/concurrency
   handlers/summary_prompt.md
 docker-compose.yml MongoDB + bot stack
 start.sh / stop.sh / restart-bot.sh
@@ -84,7 +84,7 @@ ADMIN_USER_ID=123456789
 - `/settings` — (admin) transcription backend, Whisper model, diarization and simultaneous transcriptions
 - `/list_users`, `/add_user <id>`, `/remove_user <id>` — (admin) user management
 
-Send a voice note, audio, video, TikTok link or direct URL to start a transcription. The bot asks how many speakers there are when diarization is enabled.
+Send a voice note, audio, video, TikTok or YouTube link, or a direct URL to start a transcription. The bot asks how many speakers there are when diarization is enabled.
 
 ## Docker
 
