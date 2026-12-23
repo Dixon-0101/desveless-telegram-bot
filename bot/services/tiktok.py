@@ -27,6 +27,7 @@ def download_audio(url: str) -> str:
         "no_warnings": True,
         "noprogress": True,
         "noplaylist": True,
+        "cachedir": False,
         "format": "bestaudio/best",
         "outtmpl": os.path.join(tmp_dir, "media.%(ext)s"),
     }

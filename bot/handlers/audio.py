@@ -211,6 +211,32 @@ async def _download_url(url: str) -> str:
 
 # ── Handlers ──────────────────────────────────────────────────────────────────
 
+async def _prepare_media_or_reply(message, path: str) -> str | None:
+    """Extract audio from a local video, delete the video and return the audio path."""
+    loop = asyncio.get_running_loop()
+    try:
+        audio_path = await loop.run_in_executor(None, prepare_audio, path)
+    except NoAudioStreamError:
+        logger.info("El archivo no tiene pista de audio: %s", path)
+        await loop.run_in_executor(None, _remove_file, path)
+        await message.reply_text(
+            "El archivo no tiene audio para transcribir.", do_quote=True
+        )
+        return None
+    except MediaProcessingError as e:
+        logger.error("No se pudo procesar el audio del archivo: %s", e, exc_info=True)
+        await loop.run_in_executor(None, _remove_file, path)
+        await message.reply_text(
+            "No se pudo extraer el audio del archivo. Inténtalo de nuevo.", do_quote=True
+        )
+        return None
+
+    if audio_path != path:
+        logger.info("Audio extraído del video; eliminando el archivo original")
+        await loop.run_in_executor(None, _remove_file, path)
+    return audio_path
+
+
 async def handle_url(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     """Transcribe audio desde una URL pública (AssemblyAI pasa la URL; Groq descarga primero)."""
     message = update.message
@@ -278,6 +304,11 @@ async def handle_url(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         # URL directa (Dropbox, S3, etc.) — AssemblyAI descarga desde sus servidores
         audio_path = url
 
+    if needs_local_download:
+        audio_path = await _prepare_media_or_reply(message, audio_path)
+        if audio_path is None:
+            return ConversationHandler.END
+
     context.user_data["audio_path"] = audio_path
 
     if not cfg["diarization_enabled"]:
@@ -330,15 +361,22 @@ async def handle_audio(update: Update, context: ContextTypes.DEFAULT_TYPE) -> in
 
     await _react(context, message.chat_id, message.message_id, _EMOJI_RECEIVED)
 
+    tmp_path = None
     try:
         with tempfile.NamedTemporaryFile(suffix=_get_extension(message), delete=False) as tmp:
             tmp_path = tmp.name
         await tg_dl.download(media.file_id, tmp_path)
     except Exception as e:
         logger.error("Error descargando archivo de Telegram: %s", e, exc_info=True)
+        if tmp_path:
+            await asyncio.get_running_loop().run_in_executor(None, _remove_file, tmp_path)
         await message.reply_text("❌ Error al descargar el archivo. Inténtalo de nuevo.", do_quote=True)
         return ConversationHandler.END
-    context.user_data["audio_path"] = tmp_path
+
+    audio_path = await _prepare_media_or_reply(message, tmp_path)
+    if audio_path is None:
+        return ConversationHandler.END
+    context.user_data["audio_path"] = audio_path
 
     if not cfg["diarization_enabled"]:
         await _react(context, message.chat_id, message.message_id, _EMOJI_PROCESSING)
