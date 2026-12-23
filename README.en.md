@@ -24,6 +24,7 @@ A Telegram bot that receives voice notes, audio, video and links (from Telegram,
 - **Groq** and **AssemblyAI** for transcription/summaries
 - `librosa`, `scikit-learn`, `soundfile` for diarization and audio
 - `yt-dlp` (with a Deno runtime) and `ffmpeg` to download TikTok/YouTube audio and extract it from video
+- Optional YouTube cookies (`./bot/cookies/youtube.txt` or `YTDLP_COOKIES_FILE`) if YouTube blocks the server IP
 - **MongoDB 7**
 - **Docker** + Docker Compose
 

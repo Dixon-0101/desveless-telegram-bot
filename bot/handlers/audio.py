@@ -292,10 +292,17 @@ async def handle_url(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
                 )
             except VideoDownloadError as e:
                 logger.error("Error descargando %s: %s", platform, e)
-                await message.reply_text(
-                    f"❌ No se pudo descargar el video de {platform}. Verifica que el enlace sea público y siga disponible.",
-                    do_quote=True,
-                )
+                if "sign in to confirm" in str(e).lower():
+                    text = (
+                        "❌ YouTube pidió verificación anti-bot desde este servidor. "
+                        "Hay que cargar cookies de YouTube (YTDLP_COOKIES_FILE)."
+                    )
+                else:
+                    text = (
+                        f"❌ No se pudo descargar el video de {platform}. "
+                        "Verifica que el enlace sea público y siga disponible."
+                    )
+                await message.reply_text(text, do_quote=True)
                 return ConversationHandler.END
         else:
             await message.reply_text("⬇️ Descargando audio desde la URL...", do_quote=True)

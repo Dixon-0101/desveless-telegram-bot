@@ -13,6 +13,15 @@ _YOUTUBE_URL_RE = re.compile(
     r"^https?://(?:[a-z0-9-]+\.)*(?:youtube\.com|youtu\.be)(?:/|$)", re.IGNORECASE
 )
 
+_DEFAULT_COOKIES_FILE = "/app/cookies/youtube.txt"
+
+
+def _cookies_file() -> str | None:
+    path = os.environ.get("YTDLP_COOKIES_FILE") or _DEFAULT_COOKIES_FILE
+    if path and os.path.isfile(path):
+        return path
+    return None
+
 
 class VideoDownloadError(Exception):
     """Raised when yt-dlp cannot extract or download a supported video."""
@@ -46,6 +55,9 @@ def download_audio(url: str) -> str:
         "format": "bestaudio/best",
         "outtmpl": os.path.join(tmp_dir, "media.%(ext)s"),
     }
+    cookies = _cookies_file()
+    if cookies:
+        options["cookiefile"] = cookies
 
     try:
         with yt_dlp.YoutubeDL(options) as ydl:
