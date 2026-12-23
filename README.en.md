@@ -34,7 +34,7 @@ bot/
   config.py        Environment variables
   db/              MongoDB: users, transcriptions and settings
   handlers/        Commands, administration, audio, settings and summaries
-  services/        MTProto download, transcription, chunking, diarization and summarization/concurrency
+  services/        MTProto download, video audio extraction, transcription, chunking, diarization and summarization/concurrency
   handlers/summary_prompt.md
 docker-compose.yml MongoDB + bot stack
 start.sh / stop.sh / restart-bot.sh

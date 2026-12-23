@@ -21,6 +21,7 @@ from db.auth import check_authorized
 from db.transcriptions import save_transcription
 from db.config import get_config
 from services.concurrency import TranscriptionSlot, queued
+from services.media import MediaProcessingError, NoAudioStreamError, prepare_audio
 
 logger = logging.getLogger(__name__)
 
@@ -55,17 +56,21 @@ def _build_md(title: str, text: str, duration_secs: float) -> str:
     return f"# {title}\n\n**Fecha:** {now}  \n**Duración:** {dur}\n\n---\n\n{text}\n"
 
 
-def _is_audio_doc(message) -> bool:
+def _is_media_doc(message) -> bool:
     doc = message.document
     if not doc:
         return False
     mime = doc.mime_type or ""
-    return mime.startswith("audio/") or mime == "video/ogg"
+    return mime.startswith("audio/") or mime.startswith("video/")
 
 
 def _get_extension(message) -> str:
     if message.voice:
         return ".ogg"
+    if message.video_note:
+        return ".mp4"
+    if message.video:
+        return os.path.splitext(message.video.file_name or "")[1] or ".mp4"
     if message.audio:
         return os.path.splitext(message.audio.file_name or "")[1] or ".mp3"
     if message.document:
@@ -285,10 +290,18 @@ async def handle_audio(update: Update, context: ContextTypes.DEFAULT_TYPE) -> in
         )
         return ConversationHandler.END
 
-    audio = message.voice or message.audio or (message.document if _is_audio_doc(message) else None)
+    media = (
+        message.voice
+        or message.audio
+        or message.video
+        or message.video_note
+        or (message.document if _is_media_doc(message) else None)
+    )
 
-    if audio is None:
-        await message.reply_text("Por favor, envía un archivo de voz o audio.", do_quote=True)
+    if media is None:
+        await message.reply_text(
+            "Por favor, envía una nota de voz, un audio o un video.", do_quote=True
+        )
         return ConversationHandler.END
 
     cfg = await get_config()
@@ -302,7 +315,7 @@ async def handle_audio(update: Update, context: ContextTypes.DEFAULT_TYPE) -> in
     try:
         with tempfile.NamedTemporaryFile(suffix=_get_extension(message), delete=False) as tmp:
             tmp_path = tmp.name
-        await tg_dl.download(audio.file_id, tmp_path)
+        await tg_dl.download(media.file_id, tmp_path)
     except Exception as e:
         logger.error("Error descargando archivo de Telegram: %s", e, exc_info=True)
         await message.reply_text("❌ Error al descargar el archivo. Inténtalo de nuevo.", do_quote=True)
@@ -425,14 +438,22 @@ async def _transcribe(
     diarization_enabled = cfg.get("diarization_enabled", True)
     aai_diarization     = cfg.get("assemblyai_diarization", True)
 
+    extracted_path: str | None = None
+
     try:
         from services.chunker import get_duration, CHUNK_SECONDS
         is_url = tmp_path.startswith("http")
+        audio_path = tmp_path
+        if not is_url:
+            audio_path = await asyncio.get_running_loop().run_in_executor(None, prepare_audio, tmp_path)
+            if audio_path != tmp_path:
+                extracted_path = audio_path
+
         # ffprobe no puede medir URLs de servicios externos — se omite para URLs
         if is_url:
             duration = 0.0
         else:
-            duration = await asyncio.get_running_loop().run_in_executor(None, get_duration, tmp_path)
+            duration = await asyncio.get_running_loop().run_in_executor(None, get_duration, audio_path)
         num_chunks = 1 if is_url else math.ceil(duration / CHUNK_SECONDS)
 
         if num_chunks > 1:
@@ -441,17 +462,17 @@ async def _transcribe(
         diarization_used = False
         if diarization_enabled and num_speakers > 1:
             if transcriber_supports_diarization(backend) and aai_diarization:
-                text = await transcribe_with_diarization_long(tmp_path, backend, num_speakers)
+                text = await transcribe_with_diarization_long(audio_path, backend, num_speakers)
             else:
                 segments, speakers = await asyncio.gather(
-                    transcribe_with_segments_long(tmp_path, backend),
-                    diarize(tmp_path, num_speakers=num_speakers),
+                    transcribe_with_segments_long(audio_path, backend),
+                    diarize(audio_path, num_speakers=num_speakers),
                 )
                 text = merge_speakers(segments, speakers)
             title = "Transcripción con Hablantes"
             diarization_used = True
         else:
-            text  = await transcribe_audio_long(tmp_path, backend)
+            text  = await transcribe_audio_long(audio_path, backend)
             title = "Transcripción"
 
         if not text:
@@ -501,6 +522,22 @@ async def _transcribe(
             except Exception as db_err:
                 logger.warning("No se pudo guardar transcripción en DB: %s", db_err)
 
+    except NoAudioStreamError:
+        logger.info("El archivo no tiene pista de audio: %s", tmp_path)
+        await context.bot.send_message(
+            chat_id=orig_chat_id,
+            text="El archivo no tiene audio para transcribir.",
+            reply_parameters=ReplyParameters(message_id=orig_msg_id),
+        )
+        await _react(context, orig_chat_id, orig_msg_id, _EMOJI_ERROR)
+    except MediaProcessingError as e:
+        logger.error("No se pudo procesar el audio del archivo: %s", e, exc_info=True)
+        await context.bot.send_message(
+            chat_id=orig_chat_id,
+            text="No se pudo extraer el audio del archivo. Inténtalo de nuevo.",
+            reply_parameters=ReplyParameters(message_id=orig_msg_id),
+        )
+        await _react(context, orig_chat_id, orig_msg_id, _EMOJI_ERROR)
     except Exception as e:
         logger.error("Error procesando audio: %s", e, exc_info=True)
         await context.bot.send_message(
@@ -510,5 +547,8 @@ async def _transcribe(
         )
         await _react(context, orig_chat_id, orig_msg_id, _EMOJI_ERROR)
     finally:
-        if tmp_path:
-            await asyncio.get_running_loop().run_in_executor(None, _remove_file, tmp_path)
+        loop = asyncio.get_running_loop()
+        if extracted_path:
+            await loop.run_in_executor(None, _remove_file, extracted_path)
+        if tmp_path and not tmp_path.startswith("http"):
+            await loop.run_in_executor(None, _remove_file, tmp_path)

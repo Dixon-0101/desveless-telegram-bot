@@ -52,6 +52,10 @@ _AUDIO_FILTER = (
        | filters.Document.MimeType("video/ogg"))
 )
 
+_VIDEO_FILTER = filters.VIDEO | filters.VIDEO_NOTE | filters.Document.VIDEO
+
+_MEDIA_FILTER = _AUDIO_FILTER | _VIDEO_FILTER
+
 _URL_FILTER = filters.TEXT & ~filters.COMMAND & filters.Regex(r'https?://')
 
 
@@ -100,7 +104,7 @@ def main() -> None:
 
     audio_conv = ConversationHandler(
         entry_points=[
-            MessageHandler(_AUDIO_FILTER, handle_audio),
+            MessageHandler(_MEDIA_FILTER, handle_audio),
             MessageHandler(_URL_FILTER, handle_url),
         ],
         states={

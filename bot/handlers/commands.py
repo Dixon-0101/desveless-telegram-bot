@@ -17,7 +17,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         logger.warning("No se pudo guardar usuario en DB: %s", e)
 
     await update.message.reply_text(
-        "Hola! Envíame un mensaje de voz o un archivo de audio y lo transcribiré para ti.\n\n"
+        "Hola! Envíame un mensaje de voz, un archivo de audio o un video y lo transcribiré para ti.\n\n"
         "Si aún no tienes acceso, contacta al administrador del bot.",
         do_quote=True,
     )
@@ -50,7 +50,7 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
         "/start - Iniciar el bot\n"
         "/help - Mostrar esta ayuda\n"
         "/my_transcriptions - Ver tus últimas transcripciones\n\n"
-        "Simplemente envía un audio o nota de voz y recibirás la transcripción en formato .md.",
+        "Simplemente envía un audio, una nota de voz o un video y recibirás la transcripción en formato .md.",
         do_quote=True,
     )
 
