@@ -17,6 +17,12 @@ A Telegram bot that receives voice notes, audio, video and links (from Telegram,
 - Desveless uses **Pyrogram (MTProto)** to fetch large files and TikTok/YouTube links, transcribes with **Groq Whisper** or **AssemblyAI**, separates speakers and summarizes with AI; results are stored in MongoDB.
 - Access is restricted to an administrator and explicitly authorized users, and settings can be changed live without restarting the bot.
 
+## Demo
+
+![Desveless demo: video transcription in Telegram](docs/assets/demo.gif)
+
+Real Telegram flow: from a video, the bot transcribes the audio, offers a summary with the key points and delivers the transcription in Markdown.
+
 ## Flow
 
 ```mermaid
