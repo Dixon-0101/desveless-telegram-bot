@@ -2,7 +2,43 @@
 
 [Español](README.md) · **English**
 
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![Telegram](https://img.shields.io/badge/Telegram-Bot-26A5E4?logo=telegram&logoColor=white)
+![Pyrogram](https://img.shields.io/badge/Pyrogram-MTProto-2CA5E0)
+![MongoDB 7](https://img.shields.io/badge/MongoDB-7-47A248?logo=mongodb&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![License MIT](https://img.shields.io/badge/license-MIT-green)
+
 A Telegram bot that receives voice notes, audio, video and links (from Telegram, TikTok or YouTube), transcribes their content, identifies speakers and generates AI summaries. It is meant for meetings, voice notes and long content shared over Telegram.
+
+## Why it matters
+
+- Voice notes and long videos are common on Telegram, but a Bot API bot cannot download files larger than 20 MB.
+- Desveless uses **Pyrogram (MTProto)** to fetch large files and TikTok/YouTube links, transcribes with **Groq Whisper** or **AssemblyAI**, separates speakers and summarizes with AI; results are stored in MongoDB.
+- Access is restricted to an administrator and explicitly authorized users, and settings can be changed live without restarting the bot.
+
+## Flow
+
+```mermaid
+flowchart LR
+    U["Authorized user<br/>Telegram"] --> B["Bot<br/>python-telegram-bot + Pyrogram"]
+    B -->|voice note / audio / video| DL["MTProto download<br/>no 20 MB limit"]
+    B -->|TikTok / YouTube link| YT["yt-dlp + ffmpeg"]
+    DL --> CH["Audio chunking"]
+    YT --> CH
+    CH --> TR["Transcription<br/>Groq Whisper or AssemblyAI"]
+    TR --> DZ["Diarization<br/>librosa/KMeans or AssemblyAI"]
+    DZ --> SM["Summary with Groq"]
+    SM --> B
+    B --> DB[("MongoDB<br/>users · transcriptions · settings")]
+```
+
+## How to use it
+
+1. Send a voice note, an audio file, a video, or a TikTok, YouTube or direct URL link.
+2. When diarization is enabled, the bot asks: **"¿Cuántos hablantes hay en el audio?"** and offers buttons with the number of speakers.
+3. The bot downloads the audio, splits it when long, transcribes, separates speakers and generates the summary using the sections defined in `bot/handlers/summary_prompt.md`.
+4. `/my_transcriptions` lists the latest transcriptions; `/settings` (admin) changes backend, model, diarization and concurrency without restarting.
 
 ## Features
 

@@ -2,7 +2,43 @@
 
 **Español** · [English](README.en.md)
 
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![Telegram](https://img.shields.io/badge/Telegram-Bot-26A5E4?logo=telegram&logoColor=white)
+![Pyrogram](https://img.shields.io/badge/Pyrogram-MTProto-2CA5E0)
+![MongoDB 7](https://img.shields.io/badge/MongoDB-7-47A248?logo=mongodb&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![License MIT](https://img.shields.io/badge/license-MIT-green)
+
 Bot de Telegram que recibe notas de voz, audios, videos y enlaces (de Telegram, TikTok o YouTube), transcribe su contenido, identifica a los hablantes y genera resúmenes con IA. Está pensado para reuniones, apuntes de voz y contenido largo compartido por Telegram.
+
+## Por qué importa
+
+- En Telegram es normal compartir notas de voz y videos largos, pero un bot de la Bot API no puede descargar archivos de más de 20 MB.
+- Desveless usa **Pyrogram (MTProto)** para bajar archivos grandes y enlaces de TikTok/YouTube, transcribe con **Groq Whisper** o **AssemblyAI**, separa hablantes y resume con IA; el resultado queda guardado en MongoDB.
+- El acceso está restringido a un administrador y usuarios autorizados, y la configuración se cambia en caliente sin reiniciar el bot.
+
+## Flujo
+
+```mermaid
+flowchart LR
+    U["Usuario autorizado<br/>Telegram"] --> B["Bot<br/>python-telegram-bot + Pyrogram"]
+    B -->|nota de voz / audio / video| DL["Descarga MTProto<br/>sin límite de 20 MB"]
+    B -->|enlace TikTok / YouTube| YT["yt-dlp + ffmpeg"]
+    DL --> CH["Chunking de audio"]
+    YT --> CH
+    CH --> TR["Transcripción<br/>Groq Whisper o AssemblyAI"]
+    TR --> DZ["Diarización<br/>librosa/KMeans o AssemblyAI"]
+    DZ --> SM["Resumen con Groq"]
+    SM --> B
+    B --> DB[("MongoDB<br/>usuarios · transcripciones · ajustes")]
+```
+
+## Cómo se usa
+
+1. Envía una nota de voz, un audio, un video o un enlace de TikTok, YouTube o una URL directa.
+2. Si la diarización está activa, el bot pregunta: **«¿Cuántos hablantes hay en el audio?»** y ofrece botones con el número de hablantes.
+3. El bot descarga el audio, lo parte si es largo, transcribe, separa hablantes y genera el resumen con las secciones definidas en `bot/handlers/summary_prompt.md`.
+4. `/my_transcriptions` muestra las últimas transcripciones; `/settings` (admin) permite cambiar backend, modelo, diarización y concurrencia sin reiniciar.
 
 ## Características
 
